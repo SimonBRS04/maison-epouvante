@@ -6,6 +6,10 @@
  */
 const DEFAULT_ROLES = ['membre', 'moderateur'];
 
+/**
+ * Creates a verifier using the development identity headers.
+ * @returns {{ verify: Function }}
+ */
 export function createNoneVerifier() {
   return {
     async verify(req) {
