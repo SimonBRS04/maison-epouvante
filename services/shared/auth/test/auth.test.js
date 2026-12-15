@@ -8,13 +8,15 @@ import { createAuth } from '../src/index.js';
 const ISSUER = 'https://issuer.example/';
 const AUDIENCE = 'poc';
 const KEY_ID = 'test-key';
+const MEMBER_ROUTE = '/member';
+const MODERATOR_ROUTE = '/moderator';
 const TIMING_HEADER = /^auth;dur=\d+(\.\d+)?$/;
 
 function buildApp(auth) {
   const app = express();
   app.get('/identity', auth.requireAuth(), (req, res) => res.json(req.user));
-  app.get('/membre', auth.requireRole('membre'), (req, res) => res.json(req.user));
-  app.get('/moderateur', auth.requireRole('moderateur'), (req, res) => res.json(req.user));
+  app.get(MEMBER_ROUTE, auth.requireRole('member'), (req, res) => res.json(req.user));
+  app.get(MODERATOR_ROUTE, auth.requireRole('moderator'), (req, res) => res.json(req.user));
   return app;
 }
 
@@ -42,32 +44,32 @@ describe('none mode', () => {
   const app = buildApp(createAuth({ provider: 'none', nodeEnv: 'test' }));
 
   it('provides a development user with every role', async () => {
-    const res = await request(app).get('/moderateur');
+    const res = await request(app).get(MODERATOR_ROUTE);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       id: 'dev-membre',
-      roles: ['membre', 'moderateur'],
+      roles: ['member', 'moderator'],
       provider: 'none',
     });
   });
 
-  it('reads the id and roles from the development headers', async () => {
+  it.each(['member', 'membre'])('reads development headers with the role %s', async (role) => {
     const res = await request(app)
-      .get('/membre')
+      .get(MEMBER_ROUTE)
       .set('X-Dev-User', 'm-042')
-      .set('X-Dev-Roles', 'membre');
+      .set('X-Dev-Roles', role);
     expect(res.status).toBe(200);
-    expect(res.body.id).toBe('m-042');
+    expect(res.body).toEqual({ id: 'm-042', roles: ['member'], provider: 'none' });
   });
 
   it('returns 403 when the role is missing', async () => {
-    const res = await request(app).get('/moderateur').set('X-Dev-Roles', 'membre');
+    const res = await request(app).get(MODERATOR_ROUTE).set('X-Dev-Roles', 'member');
     expect(res.status).toBe(403);
     expect(res.body.erreur.code).toBe('ROLE_MANQUANT');
   });
 
   it('adds the Server-Timing header', async () => {
-    const res = await request(app).get('/membre');
+    const res = await request(app).get(MEMBER_ROUTE);
     expect(res.headers['server-timing']).toMatch(TIMING_HEADER);
   });
 });
@@ -124,17 +126,17 @@ describe('JWT modes', () => {
     it('sets the verified user and reuses the JWKS across requests', async () => {
       const requestsBefore = jwksRequests;
       const token = await signToken(roleClaims);
-      const res = await request(app).get('/moderator').set('Authorization', `Bearer ${token}`);
+      const res = await request(app).get(MODERATOR_ROUTE).set('Authorization', `Bearer ${token}`);
       expect(res.status).toBe(200);
       expect(res.body).toEqual({ id: 'm-042', roles, provider });
       expect(res.headers['server-timing']).toMatch(TIMING_HEADER);
 
-      await request(app).get('/member').set('Authorization', `Bearer ${token}`).expect(200);
+      await request(app).get(MEMBER_ROUTE).set('Authorization', `Bearer ${token}`).expect(200);
       expect(jwksRequests - requestsBefore).toBe(1);
     });
 
     it('returns 401 for a missing token, even with development headers', async () => {
-      const res = await request(app).get('/moderator').set('X-Dev-Roles', 'moderator');
+      const res = await request(app).get(MODERATOR_ROUTE).set('X-Dev-Roles', 'moderator');
       expect(res.status).toBe(401);
       expect(res.body.erreur.code).toBe('NON_AUTHENTIFIE');
       expect(res.headers['server-timing']).toMatch(TIMING_HEADER);
@@ -148,7 +150,7 @@ describe('JWT modes', () => {
         .set('Authorization', authorization)
         .expect(200, { id: 'm-042', roles: [], provider });
 
-      const res = await request(app).get('/moderateur').set('Authorization', authorization);
+      const res = await request(app).get(MODERATOR_ROUTE).set('Authorization', authorization);
       expect(res.status).toBe(403);
       expect(res.body.erreur.code).toBe('ROLE_MANQUANT');
       expect(res.headers['server-timing']).toMatch(TIMING_HEADER);
@@ -162,14 +164,14 @@ describe('JWT modes', () => {
       ['a token without a subject', { sub: undefined }],
     ])('returns 401 for %s', async (_title, claims) => {
       const token = await signToken({ ...roleClaims, ...claims });
-      const res = await request(app).get('/moderateur').set('Authorization', `Bearer ${token}`);
+      const res = await request(app).get(MODERATOR_ROUTE).set('Authorization', `Bearer ${token}`);
       expect(res.status).toBe(401);
       expect(res.body.erreur.code).toBe('JETON_INVALIDE');
       expect(res.headers['server-timing']).toMatch(TIMING_HEADER);
     });
 
     it('returns 401 for a malformed token', async () => {
-      const res = await request(app).get('/moderateur').set('Authorization', 'Bearer invalid');
+      const res = await request(app).get(MODERATOR_ROUTE).set('Authorization', 'Bearer invalid');
       expect(res.status).toBe(401);
       expect(res.body.erreur.code).toBe('JETON_INVALIDE');
     });
@@ -178,7 +180,7 @@ describe('JWT modes', () => {
       const [header, payload, signature] = (await signToken(roleClaims)).split('.');
       const firstCharacter = signature.startsWith('A') ? 'B' : 'A';
       const token = `${header}.${payload}.${firstCharacter}${signature.slice(1)}`;
-      const res = await request(app).get('/moderateur').set('Authorization', `Bearer ${token}`);
+      const res = await request(app).get(MODERATOR_ROUTE).set('Authorization', `Bearer ${token}`);
       expect(res.status).toBe(401);
       expect(res.body.erreur.code).toBe('JETON_INVALIDE');
     });

@@ -2,9 +2,22 @@
  * `none` mode: no verification, for development and tests only.
  * Optional headers:
  *   X-Dev-User  : member id (default "dev-membre")
- *   X-Dev-Roles : comma-separated roles (default "membre,moderateur")
+ *   X-Dev-Roles : comma-separated roles (default "member,moderator")
  */
-const DEFAULT_ROLES = ['membre', 'moderateur'];
+const DEFAULT_ROLES = ['member', 'moderator'];
+const ROLE_ALIASES = new Map([
+  ['membre', 'member'],
+  ['moderateur', 'moderator'],
+]);
+
+/**
+ * Maps existing route and header values to their development role names.
+ * @param {string} role
+ * @returns {string}
+ */
+export function normalizeDevelopmentRole(role) {
+  return ROLE_ALIASES.get(role) ?? role;
+}
 
 /**
  * Creates a verifier using the development identity headers.
@@ -17,7 +30,7 @@ export function createNoneVerifier() {
       const roles = rolesHeader
         ? rolesHeader
             .split(',')
-            .map((role) => role.trim())
+            .map((role) => normalizeDevelopmentRole(role.trim()))
             .filter(Boolean)
         : DEFAULT_ROLES;
       return { id: req.get('X-Dev-User') ?? 'dev-membre', roles, provider: 'none' };

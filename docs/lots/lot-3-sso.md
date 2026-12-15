@@ -78,15 +78,16 @@ app.post('/products', auth.requireRole('moderateur'), createProduct);
 // dans le handler : req.user = { id, roles, provider }
 ```
 
-| Situation                                           | Réponse                                                                                                                                                                                             |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pas de jeton                                        | `401` `{ "erreur": { "code": "NON_AUTHENTIFIE", … } }`                                                                                                                                              |
-| Jeton invalide, expiré, falsifié, mauvaise audience | `401` `{ "erreur": { "code": "JETON_INVALIDE", … } }`                                                                                                                                               |
-| Jeton valide sans le rôle                           | `403` `{ "erreur": { "code": "ROLE_MANQUANT", … } }`                                                                                                                                                |
-| Mode `none`                                         | `req.user = { id: 'dev-membre', roles: ['membre', 'moderateur'], provider: 'none' }`. L'en-tête `X-Dev-User` peut changer l'`id` (tests). **Lève une erreur au démarrage si `NODE_ENV=production`** |
+| Situation                                           | Réponse                                                                                                                                                                                            |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pas de jeton                                        | `401` `{ "erreur": { "code": "NON_AUTHENTIFIE", … } }`                                                                                                                                             |
+| Jeton invalide, expiré, falsifié, mauvaise audience | `401` `{ "erreur": { "code": "JETON_INVALIDE", … } }`                                                                                                                                              |
+| Jeton valide sans le rôle                           | `403` `{ "erreur": { "code": "ROLE_MANQUANT", … } }`                                                                                                                                               |
+| Mode `none`                                         | `req.user = { id: 'dev-membre', roles: ['member', 'moderator'], provider: 'none' }`. L'en-tête `X-Dev-User` peut changer l'`id` (tests). **Lève une erreur au démarrage si `NODE_ENV=production`** |
 
 Conseils :
 
+- En mode `none`, les rôles `membre` et `moderateur` utilisés par les routes existantes ou fournis dans `X-Dev-Roles` sont reconnus comme `member` et `moderator`.
 - Bibliothèque **`jose`** : `createRemoteJWKSet(new URL(jwksUri))` une seule fois au démarrage, puis `jwtVerify(token, jwks, { issuer, audience })`. Les clés publiques sont mises en cache : la vérification est locale, sans appel au fournisseur.
 - **Les rôles ne sont pas au même endroit selon le fournisseur.** Isole ça dans une seule fonction `extractRoles(payload, provider)` :
   - Keycloak : `payload.realm_access.roles` ;

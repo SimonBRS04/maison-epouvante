@@ -9,7 +9,7 @@
  */
 import { AuthError, invalidTokenError } from './auth-error.js';
 import { createJwtVerifier } from './providers/jwt.js';
-import { createNoneVerifier } from './providers/none.js';
+import { createNoneVerifier, normalizeDevelopmentRole } from './providers/none.js';
 
 export { AuthError };
 
@@ -59,9 +59,10 @@ export function createAuth({
   /** Like requireAuth, then requires the given role; answers 403 if it is missing. */
   function requireRole(role) {
     const authenticate = requireAuth();
+    const requiredRole = provider === 'none' ? normalizeDevelopmentRole(role) : role;
     return (req, res, next) =>
       authenticate(req, res, () => {
-        if (!req.user.roles.includes(role)) {
+        if (!req.user.roles.includes(requiredRole)) {
           return res
             .status(403)
             .json({ erreur: { code: 'ROLE_MANQUANT', message: `Rôle requis : ${role}.` } });
