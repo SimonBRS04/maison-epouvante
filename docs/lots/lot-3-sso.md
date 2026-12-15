@@ -74,19 +74,20 @@ const auth = createAuth({
   jwksUri: process.env.SSO_JWKS_URI,
 });
 
-app.post('/products', auth.requireRole('moderateur'), createProduct);
+app.post('/products', auth.requireRole('moderator'), createProduct);
 // dans le handler : req.user = { id, roles, provider }
 ```
 
-| Situation                                           | Réponse                                                                                                                                                                                             |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pas de jeton                                        | `401` `{ "erreur": { "code": "NON_AUTHENTIFIE", … } }`                                                                                                                                              |
-| Jeton invalide, expiré, falsifié, mauvaise audience | `401` `{ "erreur": { "code": "JETON_INVALIDE", … } }`                                                                                                                                               |
-| Jeton valide sans le rôle                           | `403` `{ "erreur": { "code": "ROLE_MANQUANT", … } }`                                                                                                                                                |
-| Mode `none`                                         | `req.user = { id: 'dev-membre', roles: ['membre', 'moderateur'], provider: 'none' }`. L'en-tête `X-Dev-User` peut changer l'`id` (tests). **Lève une erreur au démarrage si `NODE_ENV=production`** |
+| Situation                                           | Réponse                                                                                                                                                                                            |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pas de jeton                                        | `401` `{ "erreur": { "code": "NON_AUTHENTIFIE", … } }`                                                                                                                                             |
+| Jeton invalide, expiré, falsifié, mauvaise audience | `401` `{ "erreur": { "code": "JETON_INVALIDE", … } }`                                                                                                                                              |
+| Jeton valide sans le rôle                           | `403` `{ "erreur": { "code": "ROLE_MANQUANT", … } }`                                                                                                                                               |
+| Mode `none`                                         | `req.user = { id: 'dev-membre', roles: ['member', 'moderator'], provider: 'none' }`. L'en-tête `X-Dev-User` peut changer l'`id` (tests). **Lève une erreur au démarrage si `NODE_ENV=production`** |
 
 Conseils :
 
+- En mode `none`, l’en-tête `X-Dev-Roles` peut remplacer les rôles par défaut. Exemple `X-Dev-Roles: member` pour tester les droits d’un membre sans rôle de modération.
 - Bibliothèque **`jose`** : `createRemoteJWKSet(new URL(jwksUri))` une seule fois au démarrage, puis `jwtVerify(token, jwks, { issuer, audience })`. Les clés publiques sont mises en cache : la vérification est locale, sans appel au fournisseur.
 - **Les rôles ne sont pas au même endroit selon le fournisseur.** Isole ça dans une seule fonction `extractRoles(payload, provider)` :
   - Keycloak : `payload.realm_access.roles` ;
@@ -100,13 +101,13 @@ Conseils :
 
 Les produits de la boutique, ceux qu'on trouve aussi en magasin.
 
-| Route                  | Accès             | Comportement                           |
-| ---------------------- | ----------------- | -------------------------------------- |
-| `GET /health`          | public            | voir socle                             |
-| `GET /products`        | public            | liste, filtre facultatif `?categorie=` |
-| `GET /products/:id`    | public            | un produit, `404` sinon                |
-| `POST /products`       | rôle `moderateur` | ajoute un produit, `201`               |
-| `DELETE /products/:id` | rôle `moderateur` | retire un produit, `204`               |
+| Route                  | Accès            | Comportement                           |
+| ---------------------- | ---------------- | -------------------------------------- |
+| `GET /health`          | public           | voir socle                             |
+| `GET /products`        | public           | liste, filtre facultatif `?categorie=` |
+| `GET /products/:id`    | public           | un produit, `404` sinon                |
+| `POST /products`       | rôle `moderator` | ajoute un produit, `201`               |
+| `DELETE /products/:id` | rôle `moderator` | retire un produit, `204`               |
 
 - Champs d'un produit : `id`, `nom`, `categorie` (`figurines`, `blu-ray`, `bd`, `jeux`, `goodies`, `fanzine`), `prix` en centimes (entier, jamais de nombre à virgule pour de l'argent), `stock`, `exclusifEnLigne` (booléen).
 - `data/products.json` : une dizaine de produits tirés du contexte (figurines Evil Ed exclusives au site, Blu-ray restauré, numéros du fanzine, BD « L'Orc », jeux de société).
@@ -121,7 +122,7 @@ Les produits de la boutique, ceux qu'on trouve aussi en magasin.
 | Conteneur de l'application | Realm `maison-epouvante`                      | Le tenant (région UE)                                                                                                    |
 | Client                     | Client `poc`, _Direct access grants_ activé   | _Application_ « poc », type _Regular Web Application_, type d'autorisation _Password_ activé dans les paramètres avancés |
 | Audience des jetons        | _Audience mapper_ sur le client, valeur `poc` | Une _API_ dont l'identifiant sert d'audience. **Sans API, Auth0 renvoie un jeton opaque, non vérifiable**                |
-| Rôles                      | Rôles de realm `membre`, `moderateur`         | Rôles `membre`, `moderateur` + l'_Action_ post-login qui les met dans le jeton                                           |
+| Rôles                      | Rôles de realm `member`, `moderator`          | Rôles `member`, `moderator` + l'_Action_ post-login qui les met dans le jeton                                            |
 | Comptes de test            | `membre@test.local`, `moderateur@test.local`  | Les mêmes                                                                                                                |
 | Durée de vie des jetons    | 5 min (_Access Token Lifespan_)               | 5 min (_Token Expiration_ de l'API)                                                                                      |
 | Connexion par mot de passe | Natif                                         | _Default Directory_ du tenant = `Username-Password-Authentication`                                                       |
@@ -163,16 +164,16 @@ Conseils :
 
 ### Scénarios
 
-| id                                   | Ce qu'on provoque                                      | Sain attendu                | Ce qu'on relève                                                             |
-| ------------------------------------ | ------------------------------------------------------ | --------------------------- | --------------------------------------------------------------------------- |
-| `jeton_falsifie`                     | Rôle `moderateur` ajouté dans le jeton, sans re-signer | `401`                       | Code reçu                                                                   |
-| `jeton_expire`                       | Jeton réutilisé après ses 5 minutes                    | `401`                       | Code reçu                                                                   |
-| `mauvaise_audience`                  | Jeton émis pour un autre client ou une autre API       | `401`                       | Code reçu                                                                   |
-| `fournisseur_coupe_connexion`        | Fournisseur coupé, nouvelle connexion                  | Échec propre, message clair | Ce que voit l'utilisateur : point unique de défaillance                     |
-| `fournisseur_coupe_jetons_existants` | Fournisseur coupé, jetons déjà émis                    | Acceptés jusqu'à expiration | Acceptés ou non, et pourquoi (cache des clés)                               |
-| `revocation`                         | Compte désactivé après avoir reçu un jeton             | Accès coupé aussitôt        | Secondes pendant lesquelles l'accès reste possible (appel toutes les 5 s)   |
-| `force_brute`                        | 10 mauvais mots de passe, puis le bon                  | Compte ou adresse bloqué    | Bloqué ou non, après combien d'essais, **avec la configuration par défaut** |
-| `montee_en_charge`                   | 50 connexions simultanées                              | Toutes réussissent          | Nombre d'échecs, nombre de `429`                                            |
+| id                                   | Ce qu'on provoque                                     | Sain attendu                | Ce qu'on relève                                                             |
+| ------------------------------------ | ----------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------- |
+| `jeton_falsifie`                     | Rôle `moderator` ajouté dans le jeton, sans re-signer | `401`                       | Code reçu                                                                   |
+| `jeton_expire`                       | Jeton réutilisé après ses 5 minutes                   | `401`                       | Code reçu                                                                   |
+| `mauvaise_audience`                  | Jeton émis pour un autre client ou une autre API      | `401`                       | Code reçu                                                                   |
+| `fournisseur_coupe_connexion`        | Fournisseur coupé, nouvelle connexion                 | Échec propre, message clair | Ce que voit l'utilisateur : point unique de défaillance                     |
+| `fournisseur_coupe_jetons_existants` | Fournisseur coupé, jetons déjà émis                   | Acceptés jusqu'à expiration | Acceptés ou non, et pourquoi (cache des clés)                               |
+| `revocation`                         | Compte désactivé après avoir reçu un jeton            | Accès coupé aussitôt        | Secondes pendant lesquelles l'accès reste possible (appel toutes les 5 s)   |
+| `force_brute`                        | 10 mauvais mots de passe, puis le bon                 | Compte ou adresse bloqué    | Bloqué ou non, après combien d'essais, **avec la configuration par défaut** |
+| `montee_en_charge`                   | 50 connexions simultanées                             | Toutes réussissent          | Nombre d'échecs, nombre de `429`                                            |
 
 Pour `revocation`, le résultat attendu est un « KO » des deux côtés : un jeton JWT reste valide jusqu'à son expiration, car le service ne redemande rien au fournisseur. C'est **le** constat à expliquer à l'oral. Parade possible : l'introspection de jeton, proposée par Keycloak et pas par Auth0 pour ses jetons d'accès. C'est une ligne du tableau comparatif.
 

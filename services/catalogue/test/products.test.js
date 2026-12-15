@@ -65,7 +65,7 @@ describe('POST /products', () => {
   });
 
   it('returns 403 for a plain member', async () => {
-    const res = await request(app).post('/products').set('X-Dev-Roles', 'membre').send(newProduct);
+    const res = await request(app).post('/products').set('X-Dev-Roles', 'member').send(newProduct);
     expect(res.status).toBe(403);
   });
 

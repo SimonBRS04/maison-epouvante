@@ -3,13 +3,15 @@
  *
  * Frozen interface (see docs/lots/lot-3-sso.md):
  *   const auth = createAuth({ provider, issuer, audience, jwksUri });
- *   app.post('/route', auth.requireRole('membre'), handler);  // req.user = { id, roles, provider }
+ *   app.post('/route', auth.requireRole('member'), handler);  // req.user = { id, roles, provider }
  *
- * Skeleton status: only the `none` mode is implemented.
- * The `keycloak` and `auth0` modes are to be implemented by Lot 3 (verification with `jose`).
  * Error messages sent to API clients stay in French; developer-facing errors are in English.
  */
+import { AuthError, invalidTokenError } from './auth-error.js';
+import { createJwtVerifier } from './providers/jwt.js';
 import { createNoneVerifier } from './providers/none.js';
+
+export { AuthError };
 
 const PROVIDERS = ['none', 'keycloak', 'auth0'];
 
@@ -21,6 +23,7 @@ const PROVIDERS = ['none', 'keycloak', 'auth0'];
  * @param {string} [options.audience]
  * @param {string} [options.jwksUri]
  * @param {string} [options.nodeEnv] NODE_ENV value (injectable for tests).
+ * @returns {{ provider: string, requireAuth: Function, requireRole: Function }}
  */
 export function createAuth({
   provider = process.env.SSO ?? 'none',
@@ -43,11 +46,11 @@ export function createAuth({
     return async (req, res, next) => {
       const start = performance.now();
       try {
-        req.user = await verifier.verify(req);
+        req.user = await verifier.verify(req).finally(() => {
+          res.setHeader('Server-Timing', `auth;dur=${(performance.now() - start).toFixed(2)}`);
+        });
       } catch (error) {
         return sendAuthError(res, error);
-      } finally {
-        res.setHeader('Server-Timing', `auth;dur=${(performance.now() - start).toFixed(2)}`);
       }
       return next();
     };
@@ -70,25 +73,12 @@ export function createAuth({
   return { provider, requireAuth, requireRole };
 }
 
-function selectVerifier(provider, _options) {
+function selectVerifier(provider, options) {
   if (provider === 'none') return createNoneVerifier();
-  // TODO Lot 3: implement JWT verification (jose, JWKS, issuer, audience, role extraction).
-  throw new Error(`SSO provider "${provider}": to be implemented by Lot 3.`);
-}
-
-/** Authentication error carrying the code sent back to the client. */
-export class AuthError extends Error {
-  constructor(code, message) {
-    super(message);
-    this.code = code;
-  }
+  return createJwtVerifier(provider, options);
 }
 
 function sendAuthError(res, error) {
-  if (error instanceof AuthError) {
-    return res.status(401).json({ erreur: { code: error.code, message: error.message } });
-  }
-  return res
-    .status(401)
-    .json({ erreur: { code: 'JETON_INVALIDE', message: 'Jeton invalide ou expiré.' } });
+  const { code, message } = error instanceof AuthError ? error : invalidTokenError();
+  return res.status(401).json({ erreur: { code, message } });
 }

@@ -2,10 +2,10 @@
 
 Prévient les membres quand une offre de troc correspond à leurs centres d'intérêt. Port 3003. Détails : [`docs/lots/lot-4-brokers.md`](../../docs/lots/lot-4-brokers.md).
 
-| Route                | Accès    | Réponse                                                                |
-| -------------------- | -------- | ---------------------------------------------------------------------- |
-| `GET /health`        | public   | état du service                                                        |
-| `GET /notifications` | `membre` | les notifications du membre ; un `moderateur` voit tout (`?membreId=`) |
+| Route                | Accès    | Réponse                                                               |
+| -------------------- | -------- | --------------------------------------------------------------------- |
+| `GET /health`        | public   | état du service                                                       |
+| `GET /notifications` | `member` | les notifications du membre ; un `moderator` voit tout (`?membreId=`) |
 
 Consomme `offer.created` (groupe `notifications`). Centres d'intérêt : `data/interests.json`.
 

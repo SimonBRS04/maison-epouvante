@@ -2,10 +2,14 @@
  * `none` mode: no verification, for development and tests only.
  * Optional headers:
  *   X-Dev-User  : member id (default "dev-membre")
- *   X-Dev-Roles : comma-separated roles (default "membre,moderateur")
+ *   X-Dev-Roles : comma-separated roles (default "member,moderator")
  */
-const DEFAULT_ROLES = ['membre', 'moderateur'];
+const DEFAULT_ROLES = ['member', 'moderator'];
 
+/**
+ * Creates a verifier using the development identity headers.
+ * @returns {{ verify: Function }}
+ */
 export function createNoneVerifier() {
   return {
     async verify(req) {

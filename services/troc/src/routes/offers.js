@@ -16,7 +16,7 @@ export function offersRouter({ store, auth, publisher }) {
     return res.json(offer);
   });
 
-  router.post('/', auth.requireRole('membre'), async (req, res) => {
+  router.post('/', auth.requireRole('member'), async (req, res) => {
     const { value, error } = validateOffer(req.body);
     if (error) return sendError(res, 400, 'VALIDATION', error);
 
