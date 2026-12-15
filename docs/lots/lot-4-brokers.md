@@ -106,10 +106,10 @@ Conseils :
 
 Il prévient les membres quand un article lié à leurs centres d'intérêt est proposé au troc.
 
-| Route                | Accès         | Comportement                                                                                                 |
-| -------------------- | ------------- | ------------------------------------------------------------------------------------------------------------ |
-| `GET /health`        | public        | voir socle                                                                                                   |
-| `GET /notifications` | rôle `membre` | les notifications du membre connecté (`req.user.id`). Un `moderateur` voit tout, avec un filtre `?membreId=` |
+| Route                | Accès         | Comportement                                                                                                |
+| -------------------- | ------------- | ----------------------------------------------------------------------------------------------------------- |
+| `GET /health`        | public        | voir socle                                                                                                  |
+| `GET /notifications` | rôle `member` | les notifications du membre connecté (`req.user.id`). Un `moderator` voit tout, avec un filtre `?membreId=` |
 
 - Consomme `offer.created` (groupe `notifications`). Pour chaque membre dont les centres d'intérêt (`data/interests.json` : `{ "m-001": ["figurines", "bd"], … }`) contiennent la catégorie de l'offre, sauf l'auteur de l'offre, il crée une notification : `{ id, membreId, offerId, titre, creeA, lue: false }`.
 - **Idempotence** (déjà en place) : les deux brokers peuvent livrer un message deux fois. Le stockage enregistre l'`id` de chaque événement traité (table `processed_events` en PostgreSQL) et ignore les doublons. C'est la parade aux doublons que ton banc va montrer : explique-le à l'oral.

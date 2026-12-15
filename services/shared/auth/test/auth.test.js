@@ -53,11 +53,11 @@ describe('none mode', () => {
     });
   });
 
-  it.each(['member', 'membre'])('reads development headers with the role %s', async (role) => {
+  it('reads the id and roles from the development headers', async () => {
     const res = await request(app)
       .get(MEMBER_ROUTE)
       .set('X-Dev-User', 'm-042')
-      .set('X-Dev-Roles', role);
+      .set('X-Dev-Roles', 'member');
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ id: 'm-042', roles: ['member'], provider: 'none' });
   });

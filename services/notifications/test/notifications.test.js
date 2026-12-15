@@ -19,7 +19,7 @@ describe('GET /notifications', () => {
     const res = await request(app)
       .get('/notifications?membreId=m-002')
       .set('X-Dev-User', 'm-001')
-      .set('X-Dev-Roles', 'membre');
+      .set('X-Dev-Roles', 'member');
     expect(res.status).toBe(200);
     expect(res.body.map((n) => n.membreId)).toEqual(['m-001']);
   });

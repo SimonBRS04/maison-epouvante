@@ -91,8 +91,8 @@ describe('POST /offers', () => {
     expect(res.body.erreur.code).toBe('VALIDATION');
   });
 
-  it('returns 403 without the membre role', async () => {
-    const res = await request(app).post('/offers').set('X-Dev-Roles', 'visiteur').send(newOffer);
+  it('returns 403 without the member role', async () => {
+    const res = await request(app).post('/offers').set('X-Dev-Roles', 'visitor').send(newOffer);
     expect(res.status).toBe(403);
   });
 

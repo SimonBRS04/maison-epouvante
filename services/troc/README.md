@@ -7,7 +7,7 @@ Offres d'échange et de don entre membres. Port 3002. Détails : [`docs/lots/lot
 | `GET /health`     | public   | état du service                                                 |
 | `GET /offers`     | public   | liste, filtre `?categorie=`                                     |
 | `GET /offers/:id` | public   | une offre, `404` sinon                                          |
-| `POST /offers`    | `membre` | `201` + l'offre et publication de `offer.created`, `400`, `503` |
+| `POST /offers`    | `member` | `201` + l'offre et publication de `offer.created`, `400`, `503` |
 
 Le `membreId` vient du jeton, jamais du corps.
 

@@ -120,7 +120,7 @@ L'espace où un membre propose un goodie à échanger ou à donner.
 | `GET /health`     | public        | voir socle                                         |
 | `GET /offers`     | public        | liste, filtre facultatif `?categorie=`             |
 | `GET /offers/:id` | public        | une offre, `404` sinon                             |
-| `POST /offers`    | rôle `membre` | crée l'offre, publie `offer.created`, répond `201` |
+| `POST /offers`    | rôle `member` | crée l'offre, publie `offer.created`, répond `201` |
 
 Corps de `POST /offers` : `titre` (3 à 80 caractères), `description` (500 maximum), `type` (`echange` ou `don`), `categorie` (`figurines`, `blu-ray`, `bd`, `jeux`, `goodies`, `fanzine`). Le `membreId` vient du jeton (`req.user.id`, fourni par le middleware du Lot 3), jamais du corps.
 

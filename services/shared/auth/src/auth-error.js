@@ -15,5 +15,5 @@ export class AuthError extends Error {
  * @returns {AuthError}
  */
 export function invalidTokenError() {
-  return new AuthError('JETON_INVALIDE', 'Jeton invalide ou expiré.');
+  return new AuthError('JETON_INVALIDE', 'Invalid or expired token.');
 }

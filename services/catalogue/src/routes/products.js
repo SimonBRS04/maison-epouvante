@@ -15,13 +15,13 @@ export function productsRouter({ store, auth }) {
     return res.json(product);
   });
 
-  router.post('/', auth.requireRole('moderateur'), async (req, res) => {
+  router.post('/', auth.requireRole('moderator'), async (req, res) => {
     const { value, error } = validateProduct(req.body);
     if (error) return sendError(res, 400, 'VALIDATION', error);
     return res.status(201).json(await store.add(value));
   });
 
-  router.delete('/:id', auth.requireRole('moderateur'), async (req, res) => {
+  router.delete('/:id', auth.requireRole('moderator'), async (req, res) => {
     if (!(await store.remove(req.params.id))) {
       return sendError(res, 404, 'INTROUVABLE', 'Produit introuvable.');
     }

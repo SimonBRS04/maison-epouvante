@@ -5,7 +5,7 @@ export function notificationsRouter({ store, auth }) {
 
   // A member sees their own notifications; a moderator sees everything, filterable by ?membreId=.
   router.get('/', auth.requireRole('membre'), async (req, res) => {
-    const isModerator = req.user.roles.includes('moderateur');
+    const isModerator = req.user.roles.includes('moderator');
     const membreId = isModerator ? req.query.membreId : req.user.id;
     res.json(await store.list({ membreId }));
   });
