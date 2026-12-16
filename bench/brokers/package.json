@@ -1,0 +1,15 @@
+{
+  "name": "@maison-epouvante/bench-brokers",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Benchmark Kafka vs RabbitMQ through the shared messaging adapters (Lot 4)",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@maison-epouvante/bench-kit": "0.1.0",
+    "@maison-epouvante/messaging": "0.1.0"
+  }
+}
