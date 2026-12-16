@@ -40,7 +40,7 @@ Ton comparatif compte pour la démonstration « 2 technologies pour l'applicatio
 - [x] **J2 — `services/shared/messaging` avec l'adaptateur `memory`**, et l'interface définitive. _Livré dans le squelette._
 - [ ] **J2 — Fixture** `fixtures/brokers.json`.
 - [x] **J2-J3 — Service Notifications**, testé, avec son Dockerfile. _Livré dans le squelette : à toi de le faire évoluer._
-- [ ] **J3 — Adaptateurs `kafka` et `rabbitmq`**, avec reconnexion. Inclut un `npm ci` et un envoi Kafka **sur le PC de démo Windows** (voir « Décisions du lot »).
+- [x] **J3 — Adaptateurs `kafka` et `rabbitmq`**, avec reconnexion. Inclut un `npm ci` et un envoi Kafka **sur le PC de démo Windows** (voir « Décisions du lot »).
 - [ ] **J4 — Banc `bench/brokers`**, premier lancement officiel.
 - [ ] **J5 — Tableau forces / faiblesses / limites**, second lancement officiel, vidéo de démo.
 - [ ] **Soutenance.** Schéma de l'orchestrateur Kubernetes, attributs qualité, métiers et interactions.
@@ -190,7 +190,7 @@ Les choix qui s'écartent de ce fichier, avec leur raison, pour que toute l'équ
 
 - `kafkajs` 2.2.4 fonctionne encore avec Kafka 4.4 ;
 - le client Confluent 1.11.0 fonctionne sous macOS, et s'installe et se charge dans `node:22-alpine` (l'image des Dockerfiles) ;
-- **pas encore testé sous Windows.**
+- **sous Windows, vérifié le 2026-12-16** sur le PC de démo : avec Node 24.13.0, `npm ci` installe le binaire précompilé sans compilation, et les 8 tests Kafka contre un vrai broker passent (captures dans la PR #9).
 
 **Ce que ça change.**
 
@@ -202,7 +202,8 @@ Les choix qui s'écartent de ce fichier, avec leur raison, pour que toute l'équ
 
 **Risque et parade.**
 
-- **PC de démo Windows** : `npm ci` et un envoi Kafka à tester dessus **dès le J3**, pas la veille de la soutenance.
+- **PC de démo Windows** : `npm ci` et un envoi Kafka à tester dessus **dès le J3**, pas la veille de la soutenance. _Fait le 2026-12-16 : voir plus haut._
+- **Faille connue** : `npm audit` signale une faille « high » dans `tar` 7, que le client Kafka et `@mapbox/node-pre-gyp` utilisent pour décompresser le binaire téléchargé à l'installation. Le correctif n'existe qu'en `tar` 8, que même leurs dernières versions n'acceptent pas (2026-12-16). Exposition faible : `tar` ne sert qu'à l'installation, sur une archive venant des versions publiées par Confluent sur GitHub. On ne force pas `tar` 8 (version majeure, installation à retester sous Windows) ; on suit les nouvelles versions du client.
 - **Repli** : l'adaptateur est écrit pour que revenir à `kafkajs` se fasse en changeant l'import. Si on doit s'en servir, on le note ici avec la raison, et dans le README du banc.
 
 **Bonus possible pour l'oral** : un lancement de développement avec `kafkajs` chiffrerait l'effet de la bibliothèque cliente sur le débit.
