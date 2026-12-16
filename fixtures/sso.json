@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "comparatif": "sso",
+  "date": "2026-12-15T00:00:00Z",
+  "duree_s": 0,
+  "environnement": {
+    "machine": "fixture",
+    "os": "fixture",
+    "cpu": "fixture",
+    "ram_go": 0,
+    "commit": "fixture"
+  },
+  "technos": [
+    { "id": "keycloak", "nom": "Keycloak", "version": "fixture" },
+    { "id": "auth0", "nom": "Auth0", "version": "fixture" }
+  ],
+  "mesures": [
+    {
+      "id": "jeton_p50",
+      "libelle": "Obtention d'un jeton, médiane",
+      "categorie": "Performance",
+      "unite": "ms",
+      "meilleur": "bas",
+      "repetitions": 5,
+      "valeurs": {
+        "keycloak": { "mediane": 0, "min": 0, "max": 0 },
+        "auth0": { "mediane": 0, "min": 0, "max": 0 }
+      }
+    },
+    {
+      "id": "jeton_p95",
+      "libelle": "Obtention d'un jeton, p95",
+      "categorie": "Performance",
+      "unite": "ms",
+      "meilleur": "bas",
+      "repetitions": 5,
+      "valeurs": {
+        "keycloak": { "mediane": 0, "min": 0, "max": 0 },
+        "auth0": { "mediane": 0, "min": 0, "max": 0 }
+      }
+    },
+    {
+      "id": "jeton_charge_p95",
+      "libelle": "Obtention d'un jeton sous charge, p95",
+      "categorie": "Performance",
+      "unite": "ms",
+      "meilleur": "bas",
+      "repetitions": 5,
+      "valeurs": {
+        "keycloak": { "mediane": 0, "min": 0, "max": 0 },
+        "auth0": { "mediane": 0, "min": 0, "max": 0 }
+      }
+    },
+    {
+      "id": "verification",
+      "libelle": "Vérification d'un jeton par le service",
+      "categorie": "Performance",
+      "unite": "ms",
+      "meilleur": "bas",
+      "repetitions": 5,
+      "valeurs": {
+        "keycloak": { "mediane": 0, "min": 0, "max": 0 },
+        "auth0": { "mediane": 0, "min": 0, "max": 0 }
+      }
+    },
+    {
+      "id": "requete_protegee_p95",
+      "libelle": "Appel complet d'une route protégée, p95",
+      "categorie": "Performance",
+      "unite": "ms",
+      "meilleur": "bas",
+      "repetitions": 5,
+      "valeurs": {
+        "keycloak": { "mediane": 0, "min": 0, "max": 0 },
+        "auth0": { "mediane": 0, "min": 0, "max": 0 }
+      }
+    },
+    {
+      "id": "latence_reseau",
+      "libelle": "Aller-retour vers le fournisseur",
+      "categorie": "Performance",
+      "unite": "ms",
+      "meilleur": "bas",
+      "repetitions": 5,
+      "valeurs": {
+        "keycloak": { "mediane": 0, "min": 0, "max": 0 },
+        "auth0": { "mediane": 0, "min": 0, "max": 0 }
+      }
+    },
+    {
+      "id": "demarrage",
+      "libelle": "Démarrage jusqu'à « prêt »",
+      "categorie": "Exploitation",
+      "unite": "s",
+      "meilleur": "bas",
+      "repetitions": 5,
+      "note": "Auth0 est un service en ligne sans démarrage local à chronométrer.",
+      "valeurs": {
+        "keycloak": { "mediane": 0, "min": 0, "max": 0 },
+        "auth0": null
+      }
+    },
+    {
+      "id": "memoire",
+      "libelle": "Mémoire au repos",
+      "categorie": "Ressources",
+      "unite": "Mo",
+      "meilleur": "bas",
+      "repetitions": 5,
+      "note": "La mémoire du service Auth0 n'est pas mesurable depuis la machine de test.",
+      "valeurs": {
+        "keycloak": { "mediane": 0, "min": 0, "max": 0 },
+        "auth0": null
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "jeton_falsifie",
+      "libelle": "Jeton falsifié",
+      "categorie": "Sécurité",
+      "attendu": "Jeton refusé (HTTP 401)",
+      "resultats": {
+        "keycloak": { "statut": "NA", "constat": "Scénario non exécuté", "valeur": 0, "unite": "code HTTP" },
+        "auth0": { "statut": "NA", "constat": "Scénario non exécuté", "valeur": 0, "unite": "code HTTP" }
+      }
+    },
+    {
+      "id": "jeton_expire",
+      "libelle": "Jeton expiré",
+      "categorie": "Sécurité",
+      "attendu": "Jeton refusé (HTTP 401)",
+      "resultats": {
+        "keycloak": { "statut": "NA", "constat": "Scénario non exécuté", "valeur": 0, "unite": "code HTTP" },
+        "auth0": { "statut": "NA", "constat": "Scénario non exécuté", "valeur": 0, "unite": "code HTTP" }
+      }
+    },
+    {
+      "id": "mauvaise_audience",
+      "libelle": "Jeton émis pour une autre audience",
+      "categorie": "Sécurité",
+      "attendu": "Jeton refusé (HTTP 401)",
+      "resultats": {
+        "keycloak": { "statut": "NA", "constat": "Scénario non exécuté", "valeur": 0, "unite": "code HTTP" },
+        "auth0": { "statut": "NA", "constat": "Scénario non exécuté", "valeur": 0, "unite": "code HTTP" }
+      }
+    },
+    {
+      "id": "fournisseur_coupe_connexion",
+      "libelle": "Nouvelle connexion lorsque le fournisseur est indisponible",
+      "categorie": "Fiabilité",
+      "attendu": "Échec propre avec un message clair",
+      "resultats": {
+        "keycloak": { "statut": "NA", "constat": "Scénario non exécuté" },
+        "auth0": { "statut": "NA", "constat": "Scénario non exécuté" }
+      }
+    },
+    {
+      "id": "fournisseur_coupe_jetons_existants",
+      "libelle": "Jetons déjà émis lorsque le fournisseur est indisponible",
+      "categorie": "Fiabilité",
+      "attendu": "Jetons acceptés jusqu'à expiration",
+      "resultats": {
+        "keycloak": { "statut": "NA", "constat": "Scénario non exécuté" },
+        "auth0": { "statut": "NA", "constat": "Scénario non exécuté" }
+      }
+    },
+    {
+      "id": "revocation",
+      "libelle": "Accès après désactivation du compte",
+      "categorie": "Sécurité",
+      "attendu": "Accès coupé aussitôt",
+      "resultats": {
+        "keycloak": { "statut": "NA", "constat": "Scénario non exécuté", "valeur": 0, "unite": "s" },
+        "auth0": { "statut": "NA", "constat": "Scénario non exécuté", "valeur": 0, "unite": "s" }
+      }
+    },
+    {
+      "id": "force_brute",
+      "libelle": "Protection contre les tentatives de connexion répétées",
+      "categorie": "Sécurité",
+      "attendu": "Compte ou adresse bloqué",
+      "resultats": {
+        "keycloak": { "statut": "NA", "constat": "Scénario non exécuté", "valeur": 0, "unite": "tentatives" },
+        "auth0": { "statut": "NA", "constat": "Scénario non exécuté", "valeur": 0, "unite": "tentatives" }
+      }
+    },
+    {
+      "id": "montee_en_charge",
+      "libelle": "Connexions simultanées",
+      "categorie": "Performance",
+      "attendu": "Toutes les connexions réussissent",
+      "resultats": {
+        "keycloak": { "statut": "NA", "constat": "Scénario non exécuté", "valeur": 0, "unite": "échecs" },
+        "auth0": { "statut": "NA", "constat": "Scénario non exécuté", "valeur": 0, "unite": "échecs" }
+      }
+    }
+  ],
+  "erreurs": []
+}
