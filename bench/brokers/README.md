@@ -1,6 +1,38 @@
 # Banc brokers — Kafka vs RabbitMQ
 
-> En cours de rédaction : le protocole, les hypothèses de départ et les limites arrivent avec le banc (J4).
+> En cours de rédaction : les scénarios, les hypothèses de départ et les limites arrivent avec les prochaines étapes du banc (J4).
+
+## Lancer le banc
+
+```bash
+npm run bench:brokers -- --rapide     # développement : 1 répétition, volumes réduits, résultat dans results-dev/
+npm run bench:brokers -- --officiel   # lancement officiel, sur le PC de démo : résultat dans results/
+```
+
+Seul prérequis : Docker Desktop lancé. Le banc démarre et supprime lui-même ses conteneurs (`infra/brokers/compose.yml`), même en cas d'erreur. Un lancement complet dure environ un quart d'heure.
+
+## Protocole des mesures
+
+Un broker à la fois : le banc démarre Kafka, fait toutes ses mesures, le supprime, puis fait de même avec RabbitMQ. Chaque mesure est répétée 5 fois après un tour d'échauffement non compté (1 fois sans échauffement avec `--rapide`) ; le résultat garde la médiane, le minimum et le maximum des répétitions. Le banc passe par les adaptateurs du POC, en mode par défaut (`secure: false`).
+
+| Mesure                         | Comment                                                                                                                                                                                       | `--rapide`      |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| `memoire_repos`                | `docker stats`, 10 s après le démarrage du broker, sans aucun client                                                                                                                          | identique       |
+| `latence_p50`, `latence_p95`   | 1 000 messages publiés à 100 messages/s ; latence = heure de réception moins `envoyeA` ; médiane et p95 de chaque répétition                                                                  | 200 messages    |
+| `debit_envoi`                  | 100 000 messages publiés au plus vite, 1 000 envois au plus en attente d'accusé ; nombre de messages / durée de l'envoi                                                                       | 10 000 messages |
+| `debit_bout_en_bout`           | Les mêmes messages, jusqu'à la réception du dernier par un consommateur unique                                                                                                                | idem            |
+| `memoire_charge`, `cpu_charge` | Pendant le test de débit. Mémoire : la plus haute des valeurs `docker stats` relevées en continu. CPU : temps CPU consommé par le conteneur (compteurs du cgroup) divisé par la durée du test | idem            |
+| `demarrage`                    | `docker stop`, puis chronomètre de `docker start` au premier message accepté par le broker (un port ouvert ne suffit pas)                                                                     | identique       |
+
+Choix à connaître pour lire les chiffres :
+
+- **Pas de traitement simulé dans les mesures** : l'attente `(seq % 3) × 10 ms` du protocole sert aux scénarios d'ordre. Dans une mesure de latence à 100 messages/s, elle occuperait le consommateur à 100 % et mesurerait sa file d'attente, pas le broker.
+- **Un seul consommateur**, qui traite un message à la fois : c'est le réglage du POC pour les deux brokers. Le débit de bout en bout de RabbitMQ est donc limité par l'aller-retour d'accusé de chaque message (prefetch à 1, voir plus bas).
+- **CPU en % d'un cœur** : il peut dépasser 100 %, chaque broker disposant de 2 cœurs (`cpus: "2"`).
+- **CPU de Kafka variable d'une répétition à l'autre** : son test de débit ne dure qu'environ 2 s, et une JVM consomme du CPU par à-coups (ramasse-miettes, compilation). Le minimum et le maximum du résultat le montrent : c'est une observation, pas une erreur de mesure.
+- **Mémoire en Mo** (10^6 octets) : `docker stats` affiche des Mio, que le banc convertit.
+- **Un topic et un groupe neufs** pour chaque mesure : aucun message d'une mesure précédente ne fausse la suivante.
+- Une mesure qui échoue n'arrête pas le banc : sa valeur vaut `null` et l'erreur est notée dans `erreurs`.
 
 ## Réglages exacts de chaque mode
 
