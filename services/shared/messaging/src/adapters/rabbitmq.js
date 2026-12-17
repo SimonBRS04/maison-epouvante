@@ -213,18 +213,29 @@ function publishConfirmed(channel, exchange, key, content, properties) {
   });
 }
 
-/** Backpressure: waits for the socket buffer to empty (fails if the channel closes). */
+const pendingDrains = new WeakMap();
+
+/**
+ * Backpressure: waits for the socket buffer to empty (fails if the channel closes).
+ * Every publish waiting on the same channel shares one wait: a listener pair per publish
+ * would pile up under load (Node warns past 10 listeners).
+ */
 function drained(channel) {
-  return new Promise((resolve, reject) => {
-    const onDrain = () => {
-      channel.off('close', onClose);
-      resolve();
-    };
-    const onClose = () => {
-      channel.off('drain', onDrain);
-      reject(new Error('RabbitMQ channel closed before the message left the client.'));
-    };
-    channel.once('drain', onDrain);
-    channel.once('close', onClose);
-  });
+  let pending = pendingDrains.get(channel);
+  if (!pending) {
+    pending = new Promise((resolve, reject) => {
+      const onDrain = () => {
+        channel.off('close', onClose);
+        resolve();
+      };
+      const onClose = () => {
+        channel.off('drain', onDrain);
+        reject(new Error('RabbitMQ channel closed before the message left the client.'));
+      };
+      channel.once('drain', onDrain);
+      channel.once('close', onClose);
+    }).finally(() => pendingDrains.delete(channel));
+    pendingDrains.set(channel, pending);
+  }
+  return pending;
 }
